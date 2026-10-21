@@ -1,0 +1,122 @@
+{
+  "meta": {
+    "target_url": "https://example.com",
+    "resolved_ips": [
+      "104.20.23.154",
+      "172.66.147.243"
+    ],
+    "timestamp_utc": "2026-10-21T12:37:49.931796+00:00",
+    "tool_version": "1.0.0",
+    "completed_checks": [
+      "HTTP fetch",
+      "HTTPS Redirect",
+      "TLS Certificate",
+      "Security Headers",
+      "CORS Headers",
+      "Server Information"
+    ],
+    "skipped_checks": [],
+    "errors": []
+  },
+  "findings": [
+    {
+      "id": "https-redirect-missing",
+      "check_name": "HTTPS Redirect",
+      "severity": "HIGH",
+      "finding_type": "confirmed",
+      "title": "No HTTPS redirect detected",
+      "evidence": "HTTP request to http://example.com/ ended at http://example.com/ (scheme: http)",
+      "explanation": "Users who visit the site over plain HTTP are not automatically upgraded to HTTPS. This means passwords, session tokens, and personal data can be intercepted by an attacker on the same network (a 'man-in-the-middle' attack).",
+      "remediation": "Configure your web server to issue a 301 Permanent Redirect from http:// to https://. In Apache use RewriteRule; in Nginx use 'return 301 https://$host$request_uri;'.",
+      "limitation": "This check tests one HTTP path. Some servers redirect only the root path or only respond differently behind a load balancer."
+    },
+    {
+      "id": "tls-cert-valid",
+      "check_name": "TLS Certificate",
+      "severity": "INFO",
+      "finding_type": "pass",
+      "title": "TLS certificate is valid (65 days remaining)",
+      "evidence": "Certificate expires on 2026-12-25",
+      "explanation": "The certificate is valid, trusted by the system store, and not near expiry.",
+      "remediation": "No action required.",
+      "limitation": "This check inspects the certificate using the system trust store. It cannot assess certificate transparency, revocation status, or internal CA policies."
+    },
+    {
+      "id": "csp-missing",
+      "check_name": "Content-Security-Policy",
+      "severity": "MEDIUM",
+      "finding_type": "potential",
+      "title": "Content-Security-Policy header is missing",
+      "evidence": "content-security-policy: <not present>",
+      "explanation": "Without a CSP, browsers will load scripts and resources from any origin. This makes the site more susceptible to Cross-Site Scripting (XSS) attacks, where malicious scripts are injected into the page.",
+      "remediation": "Add a Content-Security-Policy response header. Start with 'Content-Security-Policy: default-src \\'self\\';' and expand as needed. Use report-only mode during roll-out to avoid breaking functionality.",
+      "limitation": "Absence of CSP does not confirm XSS is possible \u2014 it is a missing defence layer. The actual risk depends on how the application handles untrusted input."
+    },
+    {
+      "id": "hsts-missing",
+      "check_name": "HSTS",
+      "severity": "MEDIUM",
+      "finding_type": "potential",
+      "title": "Strict-Transport-Security (HSTS) header is missing",
+      "evidence": "strict-transport-security: <not present>",
+      "explanation": "Without HSTS, browsers may attempt the first connection over HTTP even when HTTPS is available. An attacker on the network could intercept this initial request before the HTTPS redirect happens (an 'SSL stripping' attack).",
+      "remediation": "Add: Strict-Transport-Security: max-age=31536000; includeSubDomains\nConsider submitting the domain for HSTS preloading at https://hstspreload.org/",
+      "limitation": "This check is only relevant for HTTPS sites. HSTS cannot protect against a compromised CA or certificate misissuance."
+    },
+    {
+      "id": "xcto-missing",
+      "check_name": "X-Content-Type-Options",
+      "severity": "LOW",
+      "finding_type": "potential",
+      "title": "X-Content-Type-Options header is missing or not set to 'nosniff'",
+      "evidence": "x-content-type-options: <not present>",
+      "explanation": "Browsers may try to 'sniff' the content type of a response. An attacker could serve a malicious script as a different MIME type and have it executed.",
+      "remediation": "Add: X-Content-Type-Options: nosniff",
+      "limitation": "Impact depends on how the application serves user-uploaded or dynamic content."
+    },
+    {
+      "id": "xfo-missing",
+      "check_name": "X-Frame-Options",
+      "severity": "LOW",
+      "finding_type": "potential",
+      "title": "X-Frame-Options header is missing (no CSP frame-ancestors found)",
+      "evidence": "x-frame-options: <not present>",
+      "explanation": "Without framing controls, the page could be embedded in an invisible iframe on a malicious website to trick users into clicking hidden buttons \u2014 a clickjacking attack.",
+      "remediation": "Add: X-Frame-Options: DENY (or SAMEORIGIN if framing within your own site is needed).\nAlternatively, use Content-Security-Policy: frame-ancestors 'none';",
+      "limitation": "Clickjacking risk depends on whether the page contains sensitive actions. Static informational pages are generally low-risk."
+    },
+    {
+      "id": "referrer-policy-missing",
+      "check_name": "Referrer-Policy",
+      "severity": "LOW",
+      "finding_type": "potential",
+      "title": "Referrer-Policy header is missing",
+      "evidence": "referrer-policy: <not present>",
+      "explanation": "Without an explicit policy, browsers use their default behaviour, which may include sending the full URL (including query parameters) as the Referer header to third-party sites. This can inadvertently leak sensitive tokens or paths.",
+      "remediation": "Add: Referrer-Policy: strict-origin-when-cross-origin",
+      "limitation": "Risk depends on whether URLs contain sensitive query parameters."
+    },
+    {
+      "id": "cors-no-acao",
+      "check_name": "CORS",
+      "severity": "INFO",
+      "finding_type": "pass",
+      "title": "No CORS Access-Control-Allow-Origin header present",
+      "evidence": "access-control-allow-origin: <not present>",
+      "explanation": "The server does not expose a CORS policy; cross-origin requests will be blocked by browsers by default.",
+      "remediation": "No action required unless cross-origin access is intentional.",
+      "limitation": "Absence of CORS headers does not prevent server-side access from non-browser clients."
+    },
+    {
+      "id": "server-info-server-generic",
+      "check_name": "Server Information Disclosure",
+      "severity": "INFO",
+      "finding_type": "pass",
+      "title": "'server' header present but does not expose a version string",
+      "evidence": "server: cloudflare",
+      "explanation": "The header names the software type but not a specific version. This is low-risk.",
+      "remediation": "Optionally suppress the header entirely for defence-in-depth.",
+      "limitation": "Software type alone provides limited reconnaissance value."
+    }
+  ]
+}
